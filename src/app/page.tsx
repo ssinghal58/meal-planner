@@ -14,16 +14,14 @@ import { db } from '@/lib/firebase';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { SettingsIcon } from '@chakra-ui/icons';
 
-export default function Home() {
+import { Suspense } from 'react';
+
+function HomeContent() {
   const { user, signIn, signOut, isAdmin, loading } = useAuth();
   const toast = useToast();
 
-
-
   const [activeItem, setActiveItem] = useState<FoodItem | null>(null);
-  // Avoid hydration mismatch by initializing with a fixed date or handling mount
-  // Better: Start with null/undefined and set in useEffect, or accept mismatch is possible and suppress?
-  // Standard fix:
+  
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -37,7 +35,7 @@ export default function Home() {
     setSelectedDate(date);
     const params = new URLSearchParams(searchParams.toString());
     params.set('date', date.toISOString().split('T')[0]);
-    router.push(`${pathname}?${params.toString()}`);
+    window.history.pushState(null, '', `?${params.toString()}`);
   };
 
   const [isEditingUnlocked, setIsEditingUnlocked] = useState(false);
@@ -46,6 +44,7 @@ export default function Home() {
   useEffect(() => {
       setIsEditingUnlocked(false);
   }, [selectedDate]);
+  
   const [isMounted, setIsMounted] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [profileLoading, setProfileLoading] = useState(true);
@@ -374,4 +373,12 @@ export default function Home() {
         </Container>
     </DndContext>
   );
+}
+
+export default function Home() {
+    return (
+        <Suspense fallback={<Flex height="100vh" align="center" justify="center">Loading...</Flex>}>
+            <HomeContent />
+        </Suspense>
+    );
 }
