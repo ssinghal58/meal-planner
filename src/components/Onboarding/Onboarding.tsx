@@ -29,6 +29,9 @@ import { UserProfile } from '@/types';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
+import { MEAL_SECTIONS, parseTime } from '@/constants';
+import { Input, IconButton } from '@chakra-ui/react';
+import { DeleteIcon } from '@chakra-ui/icons';
 
 interface OnboardingProps {
   onComplete: () => void;
@@ -238,6 +241,109 @@ function StepTargets({ formData, setFormData, onSave, onBack, loading }: any) {
     );
 }
 
+function StepMealTimes({ formData, setFormData, onNext, onBack }: any) {
+    const mealSections = formData.mealSections || MEAL_SECTIONS;
+    const mealTimes = formData.mealTimes || {};
+
+    const handleTimeChange = (id: string, time: string | null) => {
+        setFormData({
+            ...formData,
+            mealTimes: {
+                ...mealTimes,
+                [id]: time
+            }
+        });
+    };
+
+    const handleAddSection = () => {
+        const newId = `custom_${Date.now()}`;
+        setFormData({
+            ...formData,
+            mealSections: [...mealSections, { id: newId, label: 'New Meal', time: '12:00pm' }]
+        });
+    };
+
+    const handleRemoveSection = (id: string) => {
+        if (id === 'other') return;
+        setFormData({
+            ...formData,
+            mealSections: mealSections.filter((s: any) => s.id !== id)
+        });
+    };
+
+    const handleUpdateLabel = (id: string, label: string) => {
+        setFormData({
+            ...formData,
+            mealSections: mealSections.map((s: any) => s.id === id ? { ...s, label } : s)
+        });
+    };
+
+    return (
+        <VStack spacing={6} width="100%">
+            <Box textAlign="center">
+                <Heading size="md" mb={2}>Customise Meal Sections</Heading>
+                <Text color="gray.500" fontSize="sm">Add, remove or rename your default meals.</Text>
+            </Box>
+
+            <VStack spacing={3} width="100%" align="stretch" maxH="350px" overflowY="auto" p={1}>
+                {[...mealSections]
+                    .sort((a: any, b: any) => {
+                        const tA = mealTimes[a.id] || a.time;
+                        const tB = mealTimes[b.id] || b.time;
+                        return parseTime(tA) - parseTime(tB);
+                    })
+                    .map((section: any) => (
+                    <VStack key={section.id} align="stretch" bg="gray.50" p={3} borderRadius="md" border="1px" borderColor="gray.100" spacing={2}>
+                        <HStack justify="space-between">
+                            <Input 
+                                size="sm" 
+                                fontWeight="bold"
+                                value={section.label} 
+                                onChange={(e) => handleUpdateLabel(section.id, e.target.value)}
+                                bg="white"
+                                placeholder="Meal Name"
+                            />
+                            {section.id !== 'other' && (
+                                <IconButton 
+                                    aria-label="Remove" 
+                                    icon={<DeleteIcon />} 
+                                    size="xs" 
+                                    colorScheme="red" 
+                                    variant="ghost" 
+                                    onClick={() => handleRemoveSection(section.id)}
+                                />
+                            )}
+                        </HStack>
+                        <HStack>
+                            <Text fontSize="xs" color="gray.500">Default Time:</Text>
+                            <Input 
+                                size="xs" 
+                                width="100px" 
+                                bg="white"
+                                value={mealTimes[section.id] || section.time || ''} 
+                                onChange={(e) => handleTimeChange(section.id, e.target.value || null)}
+                                placeholder="No Time"
+                            />
+                        </HStack>
+                    </VStack>
+                ))}
+                <Button size="sm" variant="outline" onClick={handleAddSection}>Add Meal</Button>
+            </VStack>
+
+            <HStack width="full">
+                <Button variant="ghost" onClick={onBack}>Back</Button>
+                <Button 
+                    colorScheme="teal" 
+                    flex={1}
+                    onClick={onNext} 
+                >
+                    Next
+                </Button>
+            </HStack>
+        </VStack>
+    );
+}
+
 // Step Components
 function StepProfile({ formData, setFormData, onNext, firstName }: any) {
     const { getRootProps, getRadioProps } = useRadioGroup({
@@ -401,6 +507,8 @@ export default function Onboarding({ onComplete, initialData }: OnboardingProps)
             goal: formData.goal as any,
             proteinTarget: formData.proteinTarget!,
             calorieTarget: formData.calorieTarget!,
+            mealTimes: formData.mealTimes || {},
+            mealSections: formData.mealSections || MEAL_SECTIONS,
             isOnboardingComplete: true
         };
         
@@ -445,7 +553,8 @@ export default function Onboarding({ onComplete, initialData }: OnboardingProps)
         <VStack spacing={4}>
             {step === 1 && <StepProfile formData={formData} setFormData={setFormData} onNext={handleNext} firstName={firstName} />}
             {step === 2 && <StepGoal formData={formData} setFormData={setFormData} onNext={handleNext} onBack={handleBack} />}
-            {step === 3 && <StepTargets formData={formData} setFormData={setFormData} onSave={handleSave} onBack={handleBack} loading={loading} />}
+            {step === 3 && <StepMealTimes formData={formData} setFormData={setFormData} onNext={handleNext} onBack={handleBack} />}
+            {step === 4 && <StepTargets formData={formData} setFormData={setFormData} onSave={handleSave} onBack={handleBack} loading={loading} />}
         </VStack>
       </Box>
     </Container>

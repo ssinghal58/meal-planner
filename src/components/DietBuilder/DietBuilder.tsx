@@ -43,6 +43,9 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc, query, where, writeBatch, orderBy, setDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
+import { MEAL_SECTIONS, parseTime } from '@/constants';
+import { MealSectionConfig } from '@/types';
+import { SettingsIcon } from '@chakra-ui/icons';
 
 function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: { 
   entry: DietEntry, 
@@ -204,16 +207,126 @@ function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: {
     </Card>
   );
 }
+function MealSettingsModal({ 
+    isOpen, 
+    onClose, 
+    userProfile 
+}: { 
+    isOpen: boolean, 
+    onClose: () => void, 
+    userProfile?: UserProfile | null 
+}) {
+    const { user } = useAuth();
+    const toast = useToast();
+    const [sections, setSections] = useState<MealSectionConfig[]>(userProfile?.mealSections || MEAL_SECTIONS);
+    const [isSaving, setIsSaving] = useState(false);
 
-const MEAL_SECTIONS = [
-  { id: 'breakfast', label: 'Breakfast', time: '10:30am' },
-  { id: 'snacks_1', label: 'Snacks', time: '1pm' },
-  { id: 'lunch', label: 'Lunch', time: '2:30pm' },
-  { id: 'evening', label: 'Evening', dynamicEveningTime: true },
-  { id: 'protein_powder', label: 'Protein powder', dynamicProteinPowderTime: true },
-  { id: 'dinner', label: 'Dinner', time: '7:30pm' },
-  { id: 'other', label: 'Other', time: '' },
-];
+    useEffect(() => {
+        if (userProfile?.mealSections) {
+            setSections(userProfile.mealSections);
+        }
+    }, [userProfile?.mealSections]);
+
+    const handleAddSection = () => {
+        const newId = `custom_${Date.now()}`;
+        setSections([...sections, { id: newId, label: 'New Meal', time: '12:00pm' }]);
+    };
+
+    const handleRemoveSection = (id: string) => {
+        if (id === 'other') return; // Don't allow removing 'other'
+        setSections(sections.filter(s => s.id !== id));
+    };
+
+    const handleUpdateSection = (id: string, updates: Partial<MealSectionConfig>) => {
+        setSections(sections.map(s => s.id === id ? { ...s, ...updates } : s));
+    };
+
+    const handleSave = async () => {
+        if (!user || !db) return;
+        setIsSaving(true);
+        try {
+            await setDoc(doc(db, `users/${user.uid}`), {
+                mealSections: sections
+            }, { merge: true });
+            toast({ title: "Meal sections updated", status: "success", duration: 2000 });
+            onClose();
+        } catch (e) {
+            console.error("Error saving meal sections", e);
+            toast({ title: "Error saving sections", status: "error" });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <Modal isOpen={isOpen} onClose={onClose} size="lg">
+            <ModalOverlay />
+            <ModalContent>
+                <ModalHeader>Manage Meal Sections</ModalHeader>
+                <ModalCloseButton />
+                <ModalBody>
+                    <VStack align="stretch" spacing={4}>
+                        <Text fontSize="xs" color="gray.500">
+                            Customise your daily meal plan structure. Reorder and rename sections to match your routine.
+                        </Text>
+                        
+                        <VStack align="stretch" spacing={2} maxH="400px" overflowY="auto" p={1}>
+                            {[...sections]
+                                .sort((a, b) => parseTime(a.time) - parseTime(b.time))
+                                .map((section, index) => (
+                                <HStack key={section.id} p={3} bg="gray.50" borderRadius="md" border="1px" borderColor="gray.100">
+                                    <VStack flex={1} align="stretch" spacing={2}>
+                                        <HStack>
+                                            <Input 
+                                                size="sm" 
+                                                value={section.label} 
+                                                onChange={(e) => handleUpdateSection(section.id, { label: e.target.value })}
+                                                placeholder="Meal Label"
+                                                fontWeight="bold"
+                                            />
+                                            <Input 
+                                                size="sm" 
+                                                w="100px"
+                                                value={section.time || ''} 
+                                                onChange={(e) => handleUpdateSection(section.id, { time: e.target.value || null })}
+                                                placeholder="No Time"
+                                            />
+                                        </HStack>
+                                    </VStack>
+                                    
+                                    {section.id !== 'other' && (
+                                        <IconButton 
+                                            aria-label="Remove" 
+                                            icon={<DeleteIcon />} 
+                                            size="sm" 
+                                            variant="ghost" 
+                                            colorScheme="red"
+                                            onClick={() => handleRemoveSection(section.id)}
+                                        />
+                                    )}
+                                </HStack>
+                            ))}
+                        </VStack>
+                        
+                        <Button leftIcon={<AddIcon />} size="sm" variant="outline" onClick={handleAddSection}>
+                            Add Meal Section
+                        </Button>
+                    </VStack>
+                </ModalBody>
+                <ModalFooter>
+                    <Button variant="ghost" mr={3} onClick={onClose}>Cancel</Button>
+                    <Button colorScheme="teal" onClick={handleSave} isLoading={isSaving}>Save Layout</Button>
+                </ModalFooter>
+            </ModalContent>
+        </Modal>
+    );
+}
+
+function AddIcon() { // Simple AddIcon fallback if not imported
+    return <Icon viewBox="0 0 20 20" fill="currentColor"><path d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" /></Icon>;
+}
+
+
 
 function getEveningTime(date: Date): string {
   const day = date.getDay(); // 0 is Sunday, 1 is Monday...
@@ -242,26 +355,10 @@ function getProteinPowderTime(date: Date): string {
     default: return '4:30 pm';
   }
 }
-// Helper to parse "10:30am", "1pm" to minutes from midnight
-function parseTime(timeStr: string): number {
-    if (!timeStr) return 9999; 
-    const match = timeStr.toLowerCase().match(/(\d+)(?::(\d+))?\s*(am|pm)/);
-    if (!match) return 9999;
-    
-    let [_, hStr, mStr, meridian] = match;
-    let h = parseInt(hStr);
-    const m = mStr ? parseInt(mStr) : 0;
-    
-    if (meridian === 'pm' && h !== 12) h += 12;
-    if (meridian === 'am' && h === 12) h = 0;
-    
-    return h * 60 + m;
-}
-
-function getEffectiveTime(section: typeof MEAL_SECTIONS[0], date: Date, userProfile: any, dayLog: any) {
+function getEffectiveTime(section: MealSectionConfig, date: Date, userProfile: any, dayLog: any) {
     const dayTime = dayLog?.mealTimes?.[section.id];
     const profileTime = userProfile?.mealTimes?.[section.id];
-    const dynamicTime = section.dynamicEveningTime ? getEveningTime(date) : section.dynamicProteinPowderTime ? getProteinPowderTime(date) : (section.time || '');
+    const dynamicTime = section.dynamicEveningTime ? getEveningTime(date) : section.dynamicProteinPowderTime ? getProteinPowderTime(date) : (section.time || null);
     return dayTime || profileTime || dynamicTime;
 }
 function MealSection({ 
@@ -274,7 +371,7 @@ function MealSection({
     userProfile,
     dayMealTime
 }: { 
-    section: typeof MEAL_SECTIONS[0], 
+    section: MealSectionConfig, 
     entries: DietEntry[], 
     date: Date,
     onUpdate: (id: string, data: Partial<DietEntry>) => void,
@@ -357,21 +454,16 @@ function MealSection({
                             />
                          </HStack>
                     ) : (
-                         section.id !== 'other' && ( // Don't show time for 'Other' unless it has one?
+                          displayTime && section.id !== 'other' && ( 
                              <Badge 
                                 colorScheme="purple" 
                                 variant="subtle" 
-                                cursor="pointer" 
-                                onClick={() => {
-                                    setTempTime(displayTime);
-                                    setIsEditingTime(true);
-                                }}
                                 title="Click to edit time"
                                 _hover={{ bg: "purple.100" }}
                              >
-                                {displayTime || "Set Time"}
+                                {displayTime}
                              </Badge>
-                         )
+                          )
                     )}
                 </HStack>
             </HStack>
@@ -438,6 +530,7 @@ export default function DietBuilder({
   
   // State for Copy Diet Modal
   const { isOpen: isCopyOpen, onOpen: onCopyOpen, onClose: onCopyClose } = useDisclosure();
+  const { isOpen: isSettingsOpen, onOpen: onSettingsOpen, onClose: onSettingsClose } = useDisclosure();
   const [copySourceOffset, setCopySourceOffset] = useState(7); // Default 7 days ago
 
   const isPastDate = (() => {
@@ -682,6 +775,14 @@ export default function DietBuilder({
                <Button size="xs" onClick={() => onDateChange(new Date())} leftIcon={<CalendarIcon />} display={{ base: 'none', md: 'flex' }}>
                  Today
                </Button>
+               <IconButton 
+                 aria-label="Manage Meals" 
+                 icon={<SettingsIcon />} 
+                 size="xs" 
+                 variant="ghost" 
+                 onClick={onSettingsOpen}
+                 title="Manage Meal Sections"
+               />
             </HStack>
             
             <HStack>
@@ -784,22 +885,17 @@ export default function DietBuilder({
         p={1}
       >
          {(() => {
-             const sortedSections = [...MEAL_SECTIONS].sort((a, b) => {
+             const sectionsToUse = userProfile?.mealSections || MEAL_SECTIONS;
+             const sortedSections = [...sectionsToUse].sort((a, b) => {
                  const timeA = getEffectiveTime(a, selectedDate, userProfile, dayLog);
                  const timeB = getEffectiveTime(b, selectedDate, userProfile, dayLog);
                  return parseTime(timeA) - parseTime(timeB);
              });
 
              return sortedSections.map(section => {
-                 // Filter entries for this section
-                 // Fallback: If entry has no meal, put in 'Other' if section is Other ?
-                 // Or maybe 'Other' catches everything else? 
-                 // Logic: 
-                 // 1. Exact match
-                 // 2. If section is 'other' and entry.meal is missing/undefined/invalid
                  const sectionEntries = entries.filter(e => {
                      if (section.id === 'other') {
-                         return e.meal === 'other' || !e.meal || !MEAL_SECTIONS.find(ms => ms.id === e.meal);
+                         return e.meal === 'other' || !e.meal || !sectionsToUse.find(ms => ms.id === e.meal);
                      }
                      return e.meal === section.id;
                  });
@@ -857,6 +953,13 @@ export default function DietBuilder({
           </ModalFooter>
         </ModalContent>
       </Modal>
+
+      {/* Meal Settings Modal */}
+      <MealSettingsModal 
+        isOpen={isSettingsOpen} 
+        onClose={onSettingsClose} 
+        userProfile={userProfile} 
+      />
 
     </Box>
   );

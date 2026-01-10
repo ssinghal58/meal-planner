@@ -41,6 +41,14 @@ export type Goal =
   | 'bulking'
   | 'other';
 
+export interface MealSectionConfig {
+  id: string;
+  label: string;
+  time?: string | null;
+  dynamicEveningTime?: boolean;
+  dynamicProteinPowderTime?: boolean;
+}
+
 export interface UserProfile {
   sex: 'male' | 'female';
   height: number;
@@ -51,5 +59,6 @@ export interface UserProfile {
   proteinTarget: { min: number; max: number };
   calorieTarget: { min: number; max: number };
   mealTimes?: Record<string, string>;
+  mealSections?: MealSectionConfig[];
   isOnboardingComplete: boolean;
 }
