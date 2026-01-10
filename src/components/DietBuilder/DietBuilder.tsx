@@ -122,7 +122,7 @@ function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: {
             <Divider my={2} />
             
             <VStack align="stretch" spacing={2}>
-           {entry.portions && entry.portions.length > 0 && (
+           {entry.portions && entry.portions.length > 1 && (
              <Box mb={1}>
                 <Text fontSize="xs" mb={1}>Choose Portion</Text>
                 <Select 
