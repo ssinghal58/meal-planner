@@ -122,6 +122,31 @@ function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: {
             <Divider my={2} />
             
             <VStack align="stretch" spacing={2}>
+           {entry.portions && entry.portions.length > 0 && (
+             <Box mb={1}>
+                <Text fontSize="xs" mb={1}>Choose Portion</Text>
+                <Select 
+                    size="sm" 
+                    bg="white" 
+                    onChange={(e) => {
+                        const idx = parseInt(e.target.value);
+                        if (isNaN(idx)) return;
+                        const p = entry.portions![idx];
+                        onUpdate(entry.id!, {
+                            quantity: p.quantity,
+                            unit: p.unit,
+                            protein: p.protein,
+                            calories: p.calories
+                        });
+                    }}
+                    placeholder="Select a predefined portion"
+                >
+                    {entry.portions.map((p, i) => (
+                        <option key={i} value={i}>{p.quantity} {p.unit} ({p.protein}g P, {p.calories} kcal)</option>
+                    ))}
+                </Select>
+             </Box>
+           )}
            <HStack spacing={2}>
               <Box flex={1.5}>
                  <Text fontSize="xs" mb={1}>Quantity</Text>
@@ -423,6 +448,14 @@ export default function DietBuilder({
       return current < today;
   })();
 
+  const isToday = (() => {
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const current = new Date(selectedDate);
+      current.setHours(0,0,0,0);
+      return current.getTime() === today.getTime();
+  })();
+
   // Unlock state now passed from props if available
   // If not passed (backward compat), default to false? 
   // But we are now controlling it from page.tsx.
@@ -562,42 +595,82 @@ export default function DietBuilder({
   
   const handleCopyDiet = async () => {
     if (!user || !db) return;
+    const firestore = db;
     
-    // Calculate source date
-    const sourceDate = new Date(selectedDate);
-    sourceDate.setDate(selectedDate.getDate() - copySourceOffset);
-    sourceDate.setHours(0,0,0,0);
+    // Calculate source date range
+    const targetDateStart = new Date(selectedDate);
+    targetDateStart.setHours(0, 0, 0, 0);
     
-    const sourceEndDate = new Date(sourceDate);
-    sourceEndDate.setHours(23,59,59,999);
+    const sourceDateStart = new Date(targetDateStart);
+    sourceDateStart.setDate(targetDateStart.getDate() - copySourceOffset);
     
+    const sourceDateEnd = new Date(sourceDateStart);
+    sourceDateEnd.setHours(23, 59, 59, 999);
+    
+    // Calculate time difference for shifting timestamps
+    const timeShift = targetDateStart.getTime() - sourceDateStart.getTime();
+
     // Fetch source entries
-     // Using a subcollection 'dietEntries' for the user
-      // Need a one-off query
-      const q = query(
-          collection(db, `users/${user.uid}/dietEntries`),
-          where('createdAt', '>=', sourceDate.getTime()),
-          where('createdAt', '<=', sourceEndDate.getTime())
-      );
+    const q = query(
+        collection(firestore, `users/${user.uid}/dietEntries`),
+        where('createdAt', '>=', sourceDateStart.getTime()),
+        where('createdAt', '<=', sourceDateEnd.getTime())
+    );
       
-      try {
-           // Direct import of getDocs needed? No, user didn't ask to import it explicitly.
-           // Waiting to check imports... 'getDocs' is NOT imported.
-           // I will need to add it to imports or use onSnapshot (awkward).
-           // Wait, I can't add imports in this chunk easily if they are far up.
-           // I'll assume I need to do a separate edit for imports if getDocs is missing.
-           // Checking imports... 
-           // line 33: import { collection, onSnapshot, addDoc, deleteDoc, doc, updateDoc, query, where, writeBatch, orderBy } from 'firebase/firestore';
-           // getDocs is missing. I will use a separate tool call to import getDocs before this block works? 
-           // Or I can just write it here and hope the previous block added it?
-           // No, I should fix imports first.
-           // For now, I will write the logic but comment it out or use 'any'? No, strict TS.
-           // I will add 'getDocs' to imports in the next step. 
-           // BUT this Logic block depends on it.
-           // I will skip implementing the body of handleCopyDiet here and do it in next step with imports.
-      } catch (e) {
-         console.error(e);
-      }
+    try {
+        const querySnapshot = await getDocs(q);
+        
+        if (querySnapshot.empty) {
+            toast({
+                title: "No entries found",
+                description: "There are no diet entries on the source date to copy.",
+                status: "info",
+                duration: 3000,
+                isClosable: true,
+            });
+            onCopyClose();
+            return;
+        }
+
+        const batch = writeBatch(firestore);
+        
+        querySnapshot.forEach((document) => {
+            const data = document.data();
+            const newDocRef = doc(collection(firestore, `users/${user.uid}/dietEntries`));
+            
+            // Create new entry with shifted timestamp
+            const newEntry = {
+                ...data,
+                createdAt: (data.createdAt || 0) + timeShift,
+                // Ensure legacy fields don't break things, but copying everything is usually safest for "clone"
+                // Do NOT copy the ID
+            };
+            
+            batch.set(newDocRef, newEntry);
+        });
+
+        await batch.commit();
+        
+        toast({
+            title: "Diet Copied",
+            description: `Successfully copied ${querySnapshot.size} entries.`,
+            status: "success",
+            duration: 3000,
+            isClosable: true,
+        });
+        
+        onCopyClose();
+
+    } catch (e) {
+        console.error("Error copying diet:", e);
+        toast({
+            title: "Error copying diet",
+            description: "Something went wrong. Please try again.",
+            status: "error",
+            duration: 5000,
+            isClosable: true,
+        });
+    }
   };
 
   return (
@@ -624,7 +697,7 @@ export default function DietBuilder({
                    </Button>
                )}
                
-               {!isPastDate && (
+               {!isPastDate && (isToday || entries.length === 0) && (
                <Button size="xs" leftIcon={<CopyIcon />} onClick={onCopyOpen} variant="ghost" title="Copy Diet">
                  Copy
                </Button>

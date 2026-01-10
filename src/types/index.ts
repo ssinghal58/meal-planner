@@ -23,6 +23,7 @@ export interface DietEntry {
   notes?: string;
   createdAt: number;
   meal?: string; 
+  portions?: Portion[];
 }
 
 export type Goal =

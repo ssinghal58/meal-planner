@@ -252,6 +252,7 @@ function HomeContent() {
                     return entryDate.getTime();
                 })(),
                 meal: targetMeal,
+                portions: foodItem.portions
             });
             toast({
                 title: `Added to ${targetMeal}`,

@@ -47,6 +47,7 @@ function FoodItemCard({ item, isAdmin, onEdit }: { item: FoodItem, isAdmin: bool
       defaultUnit: defaultPortion.unit,
       defaultProtein: defaultPortion.protein,
       defaultCalories: defaultPortion.calories,
+      portions: item.portions,
       type: 'food' 
   };
 
