@@ -189,7 +189,9 @@ export default function FoodList() {
   };
 
   const handleEditClick = (item: FoodItem) => {
-      setNewItem({ ...item });
+      // Deep clone to avoid mutating the original item in the list
+      const clonedItem = JSON.parse(JSON.stringify(item));
+      setNewItem(clonedItem);
       onOpen();
   };
 
@@ -301,9 +303,11 @@ export default function FoodList() {
                                                 value={portion.quantity || 0} 
                                                 onChange={(_, v) => {
                                                     const newPortions = [...newItem.portions];
-                                                    newPortions[index].quantity = isNaN(v) ? 0 : v;
+                                                    newPortions[index] = { ...newPortions[index], quantity: isNaN(v) ? 0 : v };
                                                     setNewItem({...newItem, portions: newPortions});
                                                 }}
+                                                precision={2}
+                                                step={0.25}
                                             >
                                                 <NumberInputField />
                                             </NumberInput>
@@ -315,7 +319,7 @@ export default function FoodList() {
                                                 value={portion.unit} 
                                                 onChange={(e) => {
                                                     const newPortions = [...newItem.portions];
-                                                    newPortions[index].unit = e.target.value;
+                                                    newPortions[index] = { ...newPortions[index], unit: e.target.value };
                                                     setNewItem({...newItem, portions: newPortions});
                                                 }}
                                             />
@@ -329,9 +333,11 @@ export default function FoodList() {
                                                 value={portion.protein || 0} 
                                                 onChange={(_, v) => {
                                                     const newPortions = [...newItem.portions];
-                                                    newPortions[index].protein = isNaN(v) ? 0 : v;
+                                                    newPortions[index] = { ...newPortions[index], protein: isNaN(v) ? 0 : v };
                                                     setNewItem({...newItem, portions: newPortions});
                                                 }}
+                                                precision={2}
+                                                step={0.25}
                                             >
                                                 <NumberInputField />
                                             </NumberInput>
@@ -343,9 +349,11 @@ export default function FoodList() {
                                                 value={portion.calories || 0} 
                                                 onChange={(_, v) => {
                                                     const newPortions = [...newItem.portions];
-                                                    newPortions[index].calories = isNaN(v) ? 0 : v;
+                                                    newPortions[index] = { ...newPortions[index], calories: isNaN(v) ? 0 : v };
                                                     setNewItem({...newItem, portions: newPortions});
                                                 }}
+                                                precision={2}
+                                                step={0.25}
                                             >
                                                 <NumberInputField />
                                             </NumberInput>

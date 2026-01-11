@@ -158,7 +158,7 @@ function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: {
                     value={quantityInput} 
                     onChange={(val) => setQuantityInput(val)} 
                     onBlur={handleQuantityBlur}
-                    step={0.5}
+                    step={0.25}
                     min={0}
                  >
                     <NumberInputField bg="white" />
@@ -184,7 +184,7 @@ function DietEntryCard({ entry, onUpdate, onDelete, isLocked }: {
               </Box>
               <Box flex={1}>
                 <Text fontSize="xs" mb={1}>Calories (kcal)</Text>
-                 <NumberInput size="sm" value={entry.calories || 0} onChange={(_, v) => onUpdate(entry.id!, { calories: isNaN(v) ? 0 : v })} precision={0}>
+                 <NumberInput size="sm" value={entry.calories || 0} onChange={(_, v) => onUpdate(entry.id!, { calories: isNaN(v) ? 0 : v })} precision={1}>
                     <NumberInputField bg="white" />
                  </NumberInput>
               </Box>
@@ -386,7 +386,6 @@ function MealSection({
         disabled: isLocked
     });
     const { user } = useAuth();
-    const [isEditingTime, setIsEditingTime] = useState(false);
 
     // Prioritize user preference, then dynamic logic, then default
     const savedTime = userProfile?.mealTimes?.[section.id];
@@ -405,11 +404,8 @@ function MealSection({
         setTempTime(displayTime);
     }, [displayTime]);
 
-    const handleTimeSave = () => {
-        if (!user) return;
-        saveDayMealTime(user.uid, date, section.id, tempTime || '');
-        setIsEditingTime(false);
-    };
+    const mealProtein = entries.reduce((sum, e) => sum + (e.protein || 0), 0);
+    const mealCalories = entries.reduce((sum, e) => sum + (e.calories || 0), 0);
 
     return (
         <Box 
@@ -424,46 +420,28 @@ function MealSection({
             <HStack justify="space-between" mb={2}>
                 <Text fontWeight="bold" color="teal.700">{section.label}</Text>
                 
-                <HStack>
-                    {isEditingTime ? (
-                         <HStack spacing={1}>
-                            <Input 
-                                size="xs" 
-                                w="80px" 
-                                value={tempTime} 
-                                onChange={(e) => setTempTime(e.target.value)}
-                                bg="white"
-                                placeholder="10:00 am"
-                            />
-                            <IconButton 
-                                aria-label="Save Time" 
-                                icon={<Icon as={ChevronRightIcon} />} // Using CheckIcon would be better but not imported
-                                size="xs" 
-                                colorScheme="green"
-                                onClick={handleTimeSave} 
-                            />
-                             <IconButton 
-                                aria-label="Cancel" 
-                                icon={<Icon as={DeleteIcon} />} // Using CloseIcon would be better
-                                size="xs" 
-                                variant="ghost"
-                                onClick={() => {
-                                    setTempTime(displayTime);
-                                    setIsEditingTime(false);
-                                }} 
-                            />
-                         </HStack>
-                    ) : (
-                          displayTime && section.id !== 'other' && ( 
-                             <Badge 
-                                colorScheme="purple" 
-                                variant="subtle" 
-                                title="Click to edit time"
-                                _hover={{ bg: "purple.100" }}
-                             >
-                                {displayTime}
-                             </Badge>
-                          )
+                <HStack spacing={2}>
+                    {
+                    displayTime && section.id !== 'other' && ( 
+                        <Badge 
+                        colorScheme="purple" 
+                        variant="subtle" 
+                        title="Click to edit time"
+                        _hover={{ bg: "purple.100" }}
+                        >
+                        {displayTime}
+                        </Badge>
+                    )}
+
+                    {entries.length > 0 && (
+                        <HStack spacing={1}>
+                            <Badge colorScheme="teal" variant="subtle" textTransform="none">
+                                {mealProtein.toFixed(1)}g
+                            </Badge>
+                            <Badge colorScheme="teal" variant="subtle" textTransform="none">
+                                {mealCalories.toFixed(0)} kcal
+                            </Badge>
+                        </HStack>
                     )}
                 </HStack>
             </HStack>
