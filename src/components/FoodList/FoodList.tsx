@@ -41,7 +41,7 @@ function FoodItemCard({ item, isAdmin, onEdit }: { item: FoodItem, isAdmin: bool
   const defaultPortion = item.portions[0];
   const dragData = {
       ...item,
-      // Flatten for the drag payload so DietBuilder receives what it expects (mostly)
+      // Flatten for the drag payload so Meal Planner receives what it expects (mostly)
       // We will handle the conversion in onDragEnd
       defaultQuantity: defaultPortion.quantity,
       defaultUnit: defaultPortion.unit,

@@ -25,23 +25,10 @@ const single = (
 // Initial data based on user provided list
 // Now supporting multiple portions per item
 const initialFoodItems: Omit<FoodItem, "id">[] = [
-  single("Paneer", 100, "g", 16, 265),
   single("High Protein Paneer", 100, "g", 25, 180),
-  single("Rajma / Lentils", 100, "g", 9, 125),
-  single("TWT - Protein powder", 35, "g", 26, 135),
   single("Boiled eggs", 1, "unit", 5, 75),
   single("Mushrooms", 100, "g", 3, 22),
-  single("Moong daal", 50, "g", 4.5, 60),
-  single("Misc Veggies", 1, "serving", 2, 50),
-  single("Misc Fruits", 1, "serving", 1, 80),
-  single("Banana", 1, "unit", 1, 100),
-  single("Chickpeas boiled", 100, "g", 9, 160),
-  single("Yogurt", 100, "g", 8, 55),
-  single("Yogurt Skyr", 100, "g", 12, 65),
-  single("Kala chana boiled", 100, "g", 9, 160),
-  single("Quinoa", 40, "g", 6.5, 150),
-  single("TWT - Peanut Spread", 35, "g", 9, 210),
-  single("Curd", 100, "g", 4, 60),
+  single("Yogurt", 100, "g", 10, 55),
   single("Oats", 100, "g", 12, 390),
 
   // Seeds - Dual units as requested
@@ -61,60 +48,33 @@ const initialFoodItems: Omit<FoodItem, "id">[] = [
   },
 
   single("Sprouts", 100, "g", 9, 90),
-  single("Makhana", 25, "g", 2.5, 88),
-  single("Walnuts", 25, "g", 4, 163),
-
+  single("Milk", 200, "ml", 3, 70),
+  single("Soya Chunks (Dry)", 50, "g", 26, 170),
+  single("Roasted Chana", 50, "g", 11, 180),
+  single("Moong Dal (Cooked)", 150, "g", 12, 160),
+  single("Rajma (Cooked)", 150, "g", 13, 190),
+  single("Kala Chana (Cooked)", 150, "g", 12, 200),
+  single("Chicken Breast (Grilled)", 100, "g", 31, 165),
+  single("Tofu", 100, "g", 8, 76),
+  single("Besan Chilla", 1, "unit", 6, 120),
+  single("Whey Protein", 1, "scoop", 24, 120),
+  {
+    name: "Peanuts",
+    portions: [
+      { quantity: 28, unit: "g", protein: 7, calories: 160 },
+      { quantity: 1, unit: "handful", protein: 7, calories: 160 },
+    ],
+  },
   {
     name: "Almonds",
     portions: [
-      { quantity: 25, unit: "g", protein: 5, calories: 144 },
-      { quantity: 25, unit: "N", protein: 5, calories: 144 },
+      { quantity: 28, unit: "g", protein: 6, calories: 165 },
+      { quantity: 10, unit: "units", protein: 3, calories: 80 },
     ],
   },
-  {
-    name: "Cashew",
-    portions: [
-      { quantity: 25, unit: "g", protein: 5, calories: 150 },
-      { quantity: 16, unit: "N", protein: 5, calories: 150 },
-    ],
-  },
-
-  single("Pista", 25, "g", 5, 140),
-  single("Roasted Chana", 25, "g", 5, 100),
-  single("Vermicelli", 300, "g cooked", 9, 350),
-  single("Beetroot paneer pyaz paratha", 1, "unit", 4, 200),
-  single("Besan chill with grated Paneer", 1, "unit", 16, 220),
-  single("Sweet Potato", 250, "g cooked", 4, 210),
-
-  {
-    name: "Sweet Corn",
-    portions: [
-      { quantity: 100, unit: "g cooked", protein: 3, calories: 90 },
-      { quantity: 1, unit: "unit", protein: 3, calories: 90 },
-    ],
-  },
-
-  single("Upma", 300, "g cooked", 7.5, 250),
-  single("Baingan ka bharta", 1, "serving", 2.5, 110),
-  single("Chapati", 1, "unit", 3, 110),
-  single("Misc chicken", 100, "g", 30, 300),
-  single("Misc dinner", 1, "serving", 10, 350),
-  single("Poha", 300, "g cooked", 6.5, 270),
-  single("Milk", 200, "ml", 3, 70),
-  single("Soup", 300, "ml", 2.5, 60),
-
-  {
-    name: "2x High Protein Bread",
-    portions: [
-      { quantity: 2, unit: "slices", protein: 10.5, calories: 135 },
-      { quantity: 54, unit: "g", protein: 10.5, calories: 135 },
-    ],
-  },
-
-  single("TWT - Peanut butter Choco", 35, "g", 6.0, 200),
-  single("Paneer pyaz paratha", 1, "unit", 4, 200),
-  single("Cucumber salad", 150, "g", 1, 25),
-  single("Carrot salad", 50, "g", 0.5, 20),
+  single("Ragi Roti", 1, "unit", 3, 110),
+  single("Jowar Roti", 1, "unit", 3, 115),
+  single("Dahi (Curd)", 100, "g", 3, 60),
 ];
 
 export async function seedFoodItems() {

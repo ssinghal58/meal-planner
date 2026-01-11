@@ -360,9 +360,9 @@ function StepProfile({ formData, setFormData, onNext, firstName }: any) {
             <Text color="gray.500">Let's get to know you better</Text>
         </Box>
 
-        {/* Sex Selection */}
+        {/* Gender Selection */}
         <FormControl isRequired>
-            <FormLabel textAlign="center" mb={3}>Sex</FormLabel>
+            <FormLabel textAlign="center" mb={3}>Gender</FormLabel>
             <HStack {...group} width="100%" spacing={4} justify="center">
             {['Male', 'Female'].map((value) => {
                 const radio = getRadioProps({ value: value.toLowerCase() });

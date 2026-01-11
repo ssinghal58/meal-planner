@@ -4,7 +4,7 @@ import { Box, Button, Container, Flex, Heading, Text, VStack, useToast, Modal, M
 import { useAuth } from '@/contexts/AuthContext';
 import { seedFoodItems, clearFoodItems } from '@/lib/seed';
 import FoodList from '@/components/FoodList/FoodList'; // Import FoodList
-import DietBuilder from '@/components/DietBuilder/DietBuilder'; // Import DietBuilder
+import MealPlanner from '@/components/MealPlanner/MealPlanner'; // Import MealPlanner
 import Onboarding from '@/components/Onboarding/Onboarding'; 
 import { DndContext, DragEndEvent, DragOverlay, DragStartEvent, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
 import { useEffect, useState } from 'react';
@@ -170,14 +170,14 @@ function HomeContent() {
     if (!over) return;
 
     // Check if dropped on the diet builder area (or sortable list items inside it)
-    // The DietBuilder droppable id is 'diet-builder-droppable'
+    // The Meal Planner droppable id is 'diet-builder-droppable'
     // But SortableContext items might be the target. 
     // We basically care if it landed in the right panel.
     // For now, let's assume if it dropped over *anything* in the right panel we add it, 
     // OR strictly the main container.
     // Since we are adding NEW items, we just need to know if the target accepts new items.
     
-    // Simplification: DietBuilder makes the whole area droppable.
+    // Simplification: Meal Planner makes the whole area droppable.
     // If we drop on top of an existing sortable item, it also counts.
     
     // Note: If we are reordering (sorting) within the list, 'active' type will be 'sortable'.
@@ -198,7 +198,7 @@ function HomeContent() {
     // the simpler way is to check the container.
     // However, if dropped ON TOP of an item, 'over' is the item.
     // To solve this, we can rely on `over.data.current.sortable.containerId` usually matching `meal-breakfast`. 
-    // Or we can just ensure DietBuilder items have data that points to their meal.
+    // Or we can just ensure Meal Planner items have data that points to their meal.
     else if (over.data.current?.sortable?.containerId) {
         // ID format in MealSection is `meal-${section.id}`
         const containerId = over.data.current.sortable.containerId;
@@ -290,7 +290,7 @@ function HomeContent() {
     }
     
     // TODO: Handle reordering if needed (Sortable logic)
-    // For now, sorting is visual in DietBuilder but persisting order needs an 'order' field update.
+    // For now, sorting is visual in Meal Planner but persisting order needs an 'order' field update.
   }
 
   if (loading || profileLoading) {
@@ -300,7 +300,7 @@ function HomeContent() {
   if (!user) {
     return (
       <Flex height="100vh" align="center" justify="center" direction="column" gap={4}>
-        <Heading>DietBuilder Login</Heading>
+        <Heading>Meal Planner Login</Heading>
         <Button onClick={signIn} colorScheme="blue">Sign in with Google</Button>
       </Flex>
     );
@@ -319,7 +319,7 @@ function HomeContent() {
     <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <Container maxW="container.xl" h="100vh" py={4} display="flex" flexDirection="column">
         <Flex justify="space-between" align="center" mb={4}>
-            <Heading size="lg">DietBuilder</Heading>
+            <Heading size="lg">Meal Planner</Heading>
             <Flex align="center" gap={4}>
             
             <Button size="xs" onClick={onProfileOpen} leftIcon={<SettingsIcon />}>
@@ -342,7 +342,7 @@ function HomeContent() {
                  <FoodList />
             </Box>
             <Box flex={1} bg="white" p={4} borderRadius="md" border="1px" borderColor="gray.200" overflow="hidden">
-                 {isMounted && <DietBuilder 
+                 {isMounted && <MealPlanner 
                     selectedDate={selectedDate} 
                     onDateChange={handleDateChange} 
                     userProfile={userProfile} 

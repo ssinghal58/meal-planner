@@ -488,7 +488,7 @@ async function saveDayMealTime(userId: string, date: Date, sectionId: string, ti
     }
 }
 
-export default function DietBuilder({ 
+export default function MealPlanner({ 
   selectedDate, 
   onDateChange, 
   userProfile,
@@ -565,7 +565,7 @@ export default function DietBuilder({
       });
       setEntries(data);
     }, (error) => {
-         console.error("DietBuilder subscription error:", error);
+         console.error("MealPlanner subscription error:", error);
          if (error.code === 'permission-denied') {
             toast({
                 title: "Diet History Access Denied",

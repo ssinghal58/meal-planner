@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DietBuilder",
+  title: "Meal Planner",
   description: "Your daily diet planner",
 };
 
