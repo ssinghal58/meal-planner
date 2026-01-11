@@ -798,7 +798,7 @@ export default function DietBuilder({
                    </Button>
                )}
                
-               {!isPastDate && (isToday || entries.length === 0) && (
+               {!isPastDate && (entries.length === 0) && (
                <Button size="xs" leftIcon={<CopyIcon />} onClick={onCopyOpen} variant="ghost" title="Copy Diet">
                  Copy
                </Button>
