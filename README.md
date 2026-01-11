@@ -14,6 +14,10 @@ This app is designed to help you stay on track with your protein and calorie goa
 - **Goal Balanced**: Focus on protein and calorie balance without overcomplicating the process.
 - **Simple & Fast**: Designed for quick decisions, not tedious logging.
 
+
+## Demo
+[Demo Video](https://github.com/ssinghal58/meal-planner/tree/main/demo/demo.mp4)
+
 ## Tech Stack
 - **Framework**: [Next.js](https://nextjs.org/) (App Router)
 - **UI Library**: [Chakra UI](https://chakra-ui.com/)
